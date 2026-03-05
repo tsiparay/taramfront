@@ -24,6 +24,17 @@ export type UpdateCategoryInput = {
   networkId?: number;
 };
 
+export type DashboardResponse = {
+  totals: {
+    articles: number;
+  };
+  byStatus: Record<string, number>;
+  byNetwork: { networkId: number; count: number }[];
+  byCategory: { categoryId: number; name: string; count: number }[];
+  latestPublished: { id: number; title: string; publishedAt: string | null; networkId: number }[];
+  latestNotifications: { id: number; userId: number; articleId: number; type: string; sentAt: string }[];
+};
+
 export type PaginatedResult<T> = {
   items: T[];
   total: number;
@@ -137,4 +148,11 @@ export const api = {
       method: 'DELETE',
     }),
   listNetworks: (): Promise<Network[]> => request<Network[]>('/networks'),
+
+  getDashboard: (params?: { networkId?: number }): Promise<DashboardResponse> => {
+    const sp = new URLSearchParams();
+    if (params?.networkId !== undefined) sp.set('networkId', String(params.networkId));
+    const q = sp.toString();
+    return request<DashboardResponse>(`/dashboard${q ? `?${q}` : ''}`);
+  },
 };

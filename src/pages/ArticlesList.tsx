@@ -189,7 +189,7 @@ export default function ArticlesList() {
               label="Réseau"
               value={networkId}
               onChange={(e) => {
-                const v = e.target.value;
+                const v = String(e.target.value);
                 setNetworkId(v === '' ? '' : Number(v));
                 setPage(1);
               }}

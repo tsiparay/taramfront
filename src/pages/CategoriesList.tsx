@@ -264,7 +264,7 @@ export default function CategoriesList() {
                   label="Réseau"
                   value={values.networkId}
                   onChange={(e) => {
-                    const v = e.target.value;
+                    const v = String(e.target.value);
                     setValues((cur) => ({ ...cur, networkId: v === '' ? '' : Number(v) }));
                   }}
                 >

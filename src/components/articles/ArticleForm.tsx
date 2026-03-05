@@ -14,7 +14,8 @@ import * as yup from 'yup';
 import ActionButton from '../common/ActionButton';
 import AppCard from '../common/AppCard';
 import UserAlert from '../common/UserAlert';
-import type { Article, Category, Network, Status } from '../../types/entities';
+import { Status } from '../../types/entities';
+import type { Article, Category, Network } from '../../types/entities';
 
 export type ArticleFormValues = {
   title: string;
@@ -38,7 +39,10 @@ const schema: yup.ObjectSchema<ArticleFormValues> = yup
   .object({
     title: yup.string().required('Titre obligatoire').min(5, 'Titre: min 5 caractères'),
     content: yup.string().required('Contenu obligatoire').min(50, 'Contenu: min 50 caractères'),
-    status: yup.mixed<ArticleFormValues['status']>().oneOf(['draft', 'published', 'archived']).required(),
+    status: yup
+      .mixed<ArticleFormValues['status']>()
+      .oneOf([Status.DRAFT, Status.PUBLISHED, Status.ARCHIVED])
+      .required(),
     featured: yup.boolean().required(),
     networkId: yup
       .number()
@@ -154,7 +158,7 @@ export default function ArticleForm({ mode, initialArticle, categories, networks
               label="Réseau"
               value={values.networkId}
               onChange={(e) => {
-                const v = e.target.value;
+                const v = String(e.target.value);
                 setValues((cur) => ({ ...cur, networkId: v === '' ? '' : Number(v) }));
               }}
             >
