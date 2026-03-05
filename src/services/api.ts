@@ -12,6 +12,29 @@ export type ListArticlesParams = {
   order?: 'asc' | 'desc';
 };
 
+export type ImportArticleJsonItem = {
+  title: string;
+  content: string;
+  excerpt?: string;
+  author?: string;
+  category: string;
+  network: string;
+};
+
+export type ImportResultItem = {
+  index: number;
+  ok: boolean;
+  articleId?: number;
+  errors?: { field: string; message: string }[];
+};
+
+export type ImportArticlesResponse = {
+  total: number;
+  successCount: number;
+  errorCount: number;
+  items: ImportResultItem[];
+};
+
 export type NotificationHistoryItem = {
   id: number;
   userId: number;
@@ -173,4 +196,10 @@ export const api = {
     const q = sp.toString();
     return request<DashboardResponse>(`/dashboard${q ? `?${q}` : ''}`);
   },
+
+  importArticles: (items: ImportArticleJsonItem[]): Promise<ImportArticlesResponse> =>
+    request<ImportArticlesResponse>('/import/articles', {
+      method: 'POST',
+      body: JSON.stringify(items),
+    }),
 };

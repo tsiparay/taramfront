@@ -12,6 +12,7 @@ import ArticlesList from './pages/ArticlesList';
 import ArticleEditor from './pages/ArticleEditor';
 import CategoriesList from './pages/CategoriesList';
 import Dashboard from './pages/Dashboard';
+import ImportArticles from './pages/ImportArticles';
 import NetworksList from './pages/NetworksList';
 import NotificationsList from './pages/NotificationsList';
 
@@ -29,6 +30,9 @@ function App() {
             </Button>
             <Button color="inherit" component={Link} to="/articles">
               Articles
+            </Button>
+            <Button color="inherit" component={Link} to="/import/articles">
+              Import
             </Button>
             <Button color="inherit" component={Link} to="/categories">
               Categories
@@ -53,6 +57,7 @@ function App() {
             element={<ArticleEditor mode="edit" />}
           />
           <Route path="/categories" element={<CategoriesList />} />
+          <Route path="/import/articles" element={<ImportArticles />} />
           <Route path="/networks" element={<NetworksList />} />
           <Route path="/notifications" element={<NotificationsList />} />
         </Routes>
