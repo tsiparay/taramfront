@@ -12,6 +12,18 @@ export type ListArticlesParams = {
   order?: 'asc' | 'desc';
 };
 
+export type CreateCategoryInput = {
+  name: string;
+  description: string;
+  networkId: number;
+};
+
+export type UpdateCategoryInput = {
+  name?: string;
+  description?: string;
+  networkId?: number;
+};
+
 export type PaginatedResult<T> = {
   items: T[];
   total: number;
@@ -109,5 +121,20 @@ export const api = {
     }),
 
   listCategories: (): Promise<Category[]> => request<Category[]>('/categories'),
+  getCategory: (id: number): Promise<Category> => request<Category>(`/categories/${id}`),
+  createCategory: (input: CreateCategoryInput): Promise<Category> =>
+    request<Category>('/categories', {
+      method: 'POST',
+      body: JSON.stringify(input),
+    }),
+  updateCategory: (id: number, input: UpdateCategoryInput): Promise<Category> =>
+    request<Category>(`/categories/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(input),
+    }),
+  deleteCategory: (id: number): Promise<void> =>
+    request<void>(`/categories/${id}`, {
+      method: 'DELETE',
+    }),
   listNetworks: (): Promise<Network[]> => request<Network[]>('/networks'),
 };

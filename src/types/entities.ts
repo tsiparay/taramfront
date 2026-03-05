@@ -21,6 +21,8 @@ export interface Category {
   name: string;
   description: string;
   networkId: number;
+  articlesCount?: number;
+  color?: string;
 }
 
 export interface Network {
