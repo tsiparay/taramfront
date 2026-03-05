@@ -1,6 +1,7 @@
 export enum Status {
   DRAFT = 'draft',
-  PUBLISHED = 'published'
+  PUBLISHED = 'published',
+  ARCHIVED = 'archived'
 }
 
 export interface Article {
@@ -9,8 +10,8 @@ export interface Article {
   content: string;
   status: Status;
   featured: boolean;
-  publishedAt?: Date;
-  categoryId: number;
+  publishedAt?: string | null;
+  categoryIds: number[];
   networkId: number;
   authorId: number;
 }

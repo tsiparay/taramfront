@@ -1,11 +1,44 @@
-import type { Article } from '../types/entities';
+import type { Article, Category, Network } from '../types/entities';
 
 export type ListArticlesParams = {
   query?: string;
-  categoryId?: number;
+  categoryIds?: number[];
   featured?: boolean;
-  status?: 'draft' | 'published';
-  sort?: string[];
+  status?: 'draft' | 'published' | 'archived';
+  networkId?: number;
+  page?: number;
+  pageSize?: number;
+  sort?: 'publishedAt' | 'title' | 'createdAt';
+  order?: 'asc' | 'desc';
+};
+
+export type PaginatedResult<T> = {
+  items: T[];
+  total: number;
+  page: number;
+  pageSize: number;
+};
+
+export type CreateArticleInput = {
+  title: string;
+  content: string;
+  status: 'draft' | 'published' | 'archived';
+  featured: boolean;
+  publishedAt?: string | null;
+  categoryIds: number[];
+  networkId: number;
+  authorId?: number;
+};
+
+export type UpdateArticleInput = {
+  title?: string;
+  content?: string;
+  status?: 'draft' | 'published' | 'archived';
+  featured?: boolean;
+  publishedAt?: string | null;
+  categoryIds?: number[];
+  networkId?: number;
+  authorId?: number;
 };
 
 const API_BASE_URL = process.env.REACT_APP_API_BASE_URL ?? 'http://localhost:3001/api';
@@ -27,18 +60,54 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 export const api = {
-  listArticles: (params?: ListArticlesParams) => {
+  listArticles: (params?: ListArticlesParams): Promise<PaginatedResult<Article>> => {
     const sp = new URLSearchParams();
 
     if (params?.query) sp.set('query', params.query);
-    if (params?.categoryId !== undefined) sp.set('categoryId', String(params.categoryId));
+    if (params?.categoryIds?.length) sp.set('categoryIds', params.categoryIds.join(','));
     if (params?.featured !== undefined) sp.set('featured', String(params.featured));
     if (params?.status) sp.set('status', params.status);
-    if (params?.sort?.length) sp.set('sort', params.sort.join(','));
+    if (params?.networkId !== undefined) sp.set('networkId', String(params.networkId));
+    if (params?.page !== undefined) sp.set('page', String(params.page));
+    if (params?.pageSize !== undefined) sp.set('pageSize', String(params.pageSize));
+    if (params?.sort) sp.set('sort', params.sort);
+    if (params?.order) sp.set('order', params.order);
 
     const q = sp.toString();
-    return request<Article[]>(`/articles${q ? `?${q}` : ''}`);
+    return request<PaginatedResult<Article>>(`/articles${q ? `?${q}` : ''}`);
   },
 
-  getArticle: (id: number) => request<Article>(`/articles/${id}`),
+  getArticle: (id: number): Promise<Article> => request<Article>(`/articles/${id}`),
+
+  createArticle: (input: CreateArticleInput): Promise<Article> =>
+    request<Article>('/articles', {
+      method: 'POST',
+      body: JSON.stringify(input),
+    }),
+
+  updateArticle: (id: number, input: UpdateArticleInput): Promise<Article> =>
+    request<Article>(`/articles/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(input),
+    }),
+
+  deleteArticle: (id: number): Promise<void> =>
+    request<void>(`/articles/${id}`, {
+      method: 'DELETE',
+    }),
+
+  patchArticleStatus: (id: number, status: 'draft' | 'published' | 'archived'): Promise<Article> =>
+    request<Article>(`/articles/${id}/status`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status }),
+    }),
+
+  notifyArticle: (id: number, type: 'new_article' | 'update'): Promise<{ ok: true }> =>
+    request<{ ok: true }>(`/articles/${id}/notify`, {
+      method: 'POST',
+      body: JSON.stringify({ type }),
+    }),
+
+  listCategories: (): Promise<Category[]> => request<Category[]>('/categories'),
+  listNetworks: (): Promise<Network[]> => request<Network[]>('/networks'),
 };

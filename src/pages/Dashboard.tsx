@@ -18,10 +18,10 @@ export default function Dashboard() {
     let mounted = true;
 
     api
-      .listArticles({ sort: ['publishedAt:desc'] })
+      .listArticles({ sort: 'publishedAt', order: 'desc', page: 1, pageSize: 5 })
       .then((data) => {
         if (!mounted) return;
-        setArticles(data);
+        setArticles(data.items);
       })
       .catch(() => {
         if (!mounted) return;

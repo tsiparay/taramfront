@@ -6,17 +6,15 @@ import Container from '@mui/material/Container';
 import Stack from '@mui/material/Stack';
 import Toolbar from '@mui/material/Toolbar';
 import Typography from '@mui/material/Typography';
+import { Link, Route, Routes } from 'react-router-dom';
 
 import ArticlesList from './pages/ArticlesList';
+import ArticleEditor from './pages/ArticleEditor';
 import CategoriesList from './pages/CategoriesList';
 import Dashboard from './pages/Dashboard';
 import NotificationsList from './pages/NotificationsList';
 
-type Page = 'dashboard' | 'articles' | 'categories' | 'notifications';
-
 function App() {
-  const [page, setPage] = React.useState<Page>('dashboard');
-
   return (
     <Box sx={{ minHeight: '100vh', bgcolor: '#f6f7fb' }}>
       <AppBar position="static">
@@ -25,16 +23,16 @@ function App() {
             Taram
           </Typography>
           <Stack direction="row" spacing={1}>
-            <Button color="inherit" onClick={() => setPage('dashboard')}>
+            <Button color="inherit" component={Link} to="/">
               Dashboard
             </Button>
-            <Button color="inherit" onClick={() => setPage('articles')}>
+            <Button color="inherit" component={Link} to="/articles">
               Articles
             </Button>
-            <Button color="inherit" onClick={() => setPage('categories')}>
+            <Button color="inherit" component={Link} to="/categories">
               Categories
             </Button>
-            <Button color="inherit" onClick={() => setPage('notifications')}>
+            <Button color="inherit" component={Link} to="/notifications">
               Notifications
             </Button>
           </Stack>
@@ -42,10 +40,17 @@ function App() {
       </AppBar>
 
       <Container maxWidth="lg">
-        {page === 'dashboard' ? <Dashboard /> : null}
-        {page === 'articles' ? <ArticlesList /> : null}
-        {page === 'categories' ? <CategoriesList /> : null}
-        {page === 'notifications' ? <NotificationsList /> : null}
+        <Routes>
+          <Route path="/" element={<Dashboard />} />
+          <Route path="/articles" element={<ArticlesList />} />
+          <Route path="/articles/new" element={<ArticleEditor mode="create" />} />
+          <Route
+            path="/articles/:id/edit"
+            element={<ArticleEditor mode="edit" />}
+          />
+          <Route path="/categories" element={<CategoriesList />} />
+          <Route path="/notifications" element={<NotificationsList />} />
+        </Routes>
       </Container>
     </Box>
   );
