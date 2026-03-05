@@ -12,6 +12,19 @@ export type ListArticlesParams = {
   order?: 'asc' | 'desc';
 };
 
+export type NotificationHistoryItem = {
+  id: number;
+  userId: number;
+  articleId: number;
+  articleTitle: string;
+  type: 'new_article' | 'update';
+  subject: string | null;
+  status: 'sent' | 'failed';
+  error: string | null;
+  recipientsCount: number;
+  sentAt: string;
+};
+
 export type CreateCategoryInput = {
   name: string;
   description: string;
@@ -125,11 +138,16 @@ export const api = {
       body: JSON.stringify({ status }),
     }),
 
-  notifyArticle: (id: number, type: 'new_article' | 'update'): Promise<{ ok: true }> =>
-    request<{ ok: true }>(`/articles/${id}/notify`, {
+  notifyArticle: (
+    id: number,
+    input: { type: 'new_article' | 'update'; recipients: string[]; subject?: string }
+  ): Promise<{ message: string }> =>
+    request<{ message: string }>(`/articles/${id}/notify`, {
       method: 'POST',
-      body: JSON.stringify({ type }),
+      body: JSON.stringify(input),
     }),
+
+  listNotifications: (): Promise<NotificationHistoryItem[]> => request<NotificationHistoryItem[]>('/notifications'),
 
   listCategories: (): Promise<Category[]> => request<Category[]>('/categories'),
   getCategory: (id: number): Promise<Category> => request<Category>(`/categories/${id}`),

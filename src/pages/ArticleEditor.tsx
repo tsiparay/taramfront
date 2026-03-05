@@ -5,6 +5,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 
 import UserAlert from '../components/common/UserAlert';
 import ArticleForm, { ArticleFormValues } from '../components/articles/ArticleForm';
+import NotifyArticleCard from '../components/articles/NotifyArticleCard';
 import { api, CreateArticleInput, UpdateArticleInput } from '../services/api';
 import type { Article, Category, Network } from '../types/entities';
 
@@ -117,6 +118,13 @@ export default function ArticleEditor({ mode, articleId }: Props) {
           onCancel={() => navigate(-1)}
           onSubmit={handleSubmit}
         />
+
+        {mode === 'edit' && typeof resolvedArticleId === 'number' && article ? (
+          <NotifyArticleCard
+            articleId={resolvedArticleId}
+            defaultSubject={`Nouvel article: ${article.title}`}
+          />
+        ) : null}
       </Stack>
     </Container>
   );
