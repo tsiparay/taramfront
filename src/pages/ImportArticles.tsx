@@ -31,6 +31,73 @@ export default function ImportArticles() {
   const [error, setError] = React.useState<string | null>(null);
   const [result, setResult] = React.useState<ImportArticlesResponse | null>(null);
 
+  const downloadFakeJson = () => {
+    const items = [
+      {
+        title: 'Article importé - Démo 1',
+        content:
+          "Contenu de démonstration. ".repeat(10) +
+          "Ce texte est volontairement assez long pour passer la validation (min 50 caractères).",
+        excerpt: 'Résumé court pour la démo 1',
+        author: 'admin',
+        category: 'Actualités',
+        network: 'Réseau A',
+      },
+      {
+        title: 'Article importé - Démo 2',
+        content:
+          "Contenu de démonstration. ".repeat(10) +
+          "Ajout de texte pour atteindre la longueur minimale.",
+        excerpt: 'Résumé court pour la démo 2',
+        author: 'editor',
+        category: 'Tech',
+        network: 'Réseau A',
+      },
+      {
+        title: 'Article importé - Démo 3',
+        content:
+          "Contenu de démonstration. ".repeat(10) +
+          "Encore un peu de texte pour la validation.",
+        excerpt: 'Résumé court pour la démo 3',
+        author: 'user',
+        category: 'Culture',
+        network: 'Réseau B',
+      },
+      {
+        title: 'Article importé - Démo 4',
+        content:
+          "Contenu de démonstration. ".repeat(10) +
+          "Article supplémentaire pour tester l'import.",
+        excerpt: 'Résumé court pour la démo 4',
+        author: 'admin',
+        category: 'Actualités',
+        network: 'Réseau A',
+      },
+      {
+        title: 'Article importé - Démo 5',
+        content:
+          "Contenu de démonstration. ".repeat(10) +
+          "Article supplémentaire pour tester l'import.",
+        excerpt: 'Résumé court pour la démo 5',
+        author: 'editor',
+        category: 'Tech',
+        network: 'Réseau A',
+      },
+    ];
+
+    const blob = new Blob([JSON.stringify(items, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'import-articles-demo.json';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+
+    dispatch(showSnackbar({ severity: 'info', message: 'Fichier JSON de démo généré.' }));
+  };
+
   const onFile = async (f: File) => {
     setError(null);
     setResult(null);
@@ -70,18 +137,24 @@ export default function ImportArticles() {
 
         <AppCard title="Uploader un fichier JSON">
           <Stack spacing={2}>
-            <Button variant="contained" component="label" disabled={busy}>
-              Choisir un fichier
-              <input
-                type="file"
-                accept="application/json"
-                hidden
-                onChange={(e) => {
-                  const f = e.target.files?.[0];
-                  if (f) void onFile(f);
-                }}
-              />
-            </Button>
+            <Stack direction={{ xs: 'column', md: 'row' }} spacing={2} alignItems={{ md: 'center' }}>
+              <Button aria-label="Choisir un fichier JSON" variant="contained" component="label" disabled={busy}>
+                Choisir un fichier
+                <input
+                  type="file"
+                  accept="application/json"
+                  hidden
+                  onChange={(e) => {
+                    const f = e.target.files?.[0];
+                    if (f) void onFile(f);
+                  }}
+                />
+              </Button>
+
+              <Button aria-label="Générer un fichier JSON de démo" variant="outlined" onClick={downloadFakeJson} disabled={busy}>
+                Générer un JSON de démo
+              </Button>
+            </Stack>
             <Typography variant="body2" color="text.secondary">
               {fileName ? `Fichier: ${fileName}` : 'Aucun fichier sélectionné'}
             </Typography>

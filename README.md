@@ -1,46 +1,93 @@
-# Getting Started with Create React App
+# Taram CMS Front (React + MUI)
 
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
+## Description
 
-## Available Scripts
+Back-office **React** pour un système de gestion de contenus éditoriaux.
 
-In the project directory, you can run:
+- Dashboard admin avec statistiques + graphe simple
+- Gestion des articles (CRUD) + filtres avancés + actions rapides
+- Gestion des catégories + compteur d’articles
+- Module notifications (envoi simulé + historique)
+- Import d’articles via JSON (avec génération d’un fichier JSON de démo)
+- Autosave brouillon toutes les 30s (localStorage) + indicateur de modifications non sauvegardées
 
-### `npm start`
+L’application consomme l’API du back (`taramback`) et simule l’utilisateur courant via l’en-tête `x-user-id` (configuré côté back).
 
-Runs the app in the development mode.\
-Open [http://localhost:3000](http://localhost:3000) to view it in the browser.
+## Prérequis
 
-The page will reload if you make edits.\
-You will also see any lint errors in the console.
+- Node.js : **>= 18.x**
+- npm : **>= 9.x**
 
-### `npm test`
+## Installation
 
-Launches the test runner in the interactive watch mode.\
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
+```bash
+cd taramfront
+npm install
+```
 
-### `npm run build`
+## Lancement
 
-Builds the app for production to the `build` folder.\
-It correctly bundles React in production mode and optimizes the build for the best performance.
+```bash
+cd taramfront
+npm start
+```
 
-The build is minified and the filenames include the hashes.\
-Your app is ready to be deployed!
+URL front :
+- `http://localhost:3000`
 
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
+Back attendu :
+- `http://localhost:3002/api`
 
-### `npm run eject`
+Configuration (optionnel) :
 
-**Note: this is a one-way operation. Once you `eject`, you can’t go back!**
+Créer un fichier `.env` dans `taramfront/` pour changer l’URL de l’API :
 
-If you aren’t satisfied with the build tool and configuration choices, you can `eject` at any time. This command will remove the single build dependency from your project.
+```bash
+REACT_APP_API_BASE_URL=http://localhost:3002/api
+```
 
-Instead, it will copy all the configuration files and the transitive dependencies (webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except `eject` will still work, but they will point to the copied scripts so you can tweak them. At this point you’re on your own.
+## Choix techniques
 
-You don’t have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn’t feel obligated to use this feature. However we understand that this tool wouldn’t be useful if you couldn’t customize it when you are ready for it.
+- **React (Create React App)** : environnement standard, build fiable
+- **TypeScript** : typage des entités et des appels API
+- **Material UI** : UI back-office professionnelle, responsive
+- **Redux Toolkit** : feedback global (snackbar) et état UI transverse
+- **Yup** : validation des formulaires (articles, notifications, etc.)
+- **Code splitting** : routes chargées via `React.lazy` / `Suspense`
 
-## Learn More
+### Compromis
 
-You can learn more in the [Create React App documentation](https://facebook.github.io/create-react-app/docs/getting-started).
+- Bulk actions avancées (sélection multiple + status de masse) : non implémenté (option 2 pragmatique)
+- Tri “click sur colonne” : partiel (tri via sélecteurs)
 
-To learn React, check out the [React documentation](https://reactjs.org/).
+## Fonctionnalités implémentées
+
+- CRUD Articles : **complet**
+- Filtres avancés : **complet**
+- Dashboard : **complet**
+- Gestion catégories et réseaux : **complet**
+- Module notifications : **complet**
+- Import JSON : **complet**
+- Auto-save brouillon : **complet**
+- Tests : **partiel** (tooling CRA, pas de suite exhaustive)
+
+## Ce qui aurait été fait avec plus de temps
+
+1. Tests automatisés (front + back)
+2. Éditeur de texte enrichi (TipTap/Quill) + preview améliorée
+3. Bulk actions (sélection multiple + actions de masse)
+4. Gestion utilisateurs complète côté front
+5. Accessibilité encore plus poussée (tests clavier + audits)
+
+## Tests
+
+```bash
+cd taramfront
+npm test
+```
+
+## Difficultés rencontrées
+
+- Uniformiser le feedback utilisateur (chargement/erreurs/succès) : mise en place d’un snackbar global
+- Autosave : éviter la perte de saisie et garder une UX claire (dirty state)
+- Tables responsives : éviter les débordements sur mobile (scroll horizontal)

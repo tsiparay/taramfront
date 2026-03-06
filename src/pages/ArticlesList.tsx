@@ -37,15 +37,6 @@ const columns: Column<Row>[] = [
   { key: 'featured', header: 'Featured', render: (r) => r.featured },
   { key: 'networkId', header: 'Network', render: (r) => r.networkId },
   { key: 'categories', header: 'Categories', render: (r) => r.categories },
-  {
-    key: 'actions',
-    header: 'Actions',
-    render: (r) => (
-      <Button component={Link} to={`/articles/${r.id}/edit`} size="small">
-        Edit
-      </Button>
-    ),
-  },
 ];
 
 export default function ArticlesList() {
@@ -69,6 +60,48 @@ export default function ArticlesList() {
   const [loading, setLoading] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
 
+  const refreshList = React.useCallback(async () => {
+    setLoading(true);
+    setError(null);
+
+    try {
+      const data = await api.listArticles({
+        query: query || undefined,
+        status: status || undefined,
+        featured,
+        networkId: networkId === '' ? undefined : networkId,
+        categoryIds: categoryIds.length ? categoryIds : undefined,
+        sort,
+        order,
+        page,
+        pageSize,
+      });
+
+      setTotal(data.total);
+      setRows(
+        data.items.map((a) => {
+          const catNames = a.categoryIds
+            .map((id) => categories.find((c) => c.id === id)?.name)
+            .filter((v): v is string => Boolean(v));
+
+          return {
+            id: a.id,
+            title: a.title,
+            status: a.status,
+            featured: a.featured ? 'yes' : 'no',
+            networkId: a.networkId,
+            categories: catNames.join(', '),
+          };
+        })
+      );
+    } catch {
+      setError('Impossible de charger les articles.');
+      dispatch(showSnackbar({ severity: 'error', message: 'Impossible de charger les articles.' }));
+    } finally {
+      setLoading(false);
+    }
+  }, [query, status, featured, networkId, categoryIds, sort, order, page, pageSize, categories, dispatch]);
+
   React.useEffect(() => {
     let mounted = true;
 
@@ -90,57 +123,107 @@ export default function ArticlesList() {
   }, [dispatch]);
 
   React.useEffect(() => {
-    let mounted = true;
-    setLoading(true);
-    setError(null);
+    void refreshList();
+  }, [refreshList]);
 
-    api
-      .listArticles({
-        query: query || undefined,
-        status: status || undefined,
-        featured,
-        networkId: networkId === '' ? undefined : networkId,
-        categoryIds: categoryIds.length ? categoryIds : undefined,
-        sort,
-        order,
-        page,
-        pageSize,
-      })
-      .then((data) => {
-        if (!mounted) return;
+  const patchStatus = async (id: number, nextStatus: 'draft' | 'published' | 'archived') => {
+    try {
+      await api.patchArticleStatus(id, nextStatus);
+      dispatch(showSnackbar({ severity: 'success', message: `Status mis à jour (${nextStatus}).` }));
+      await refreshList();
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : '';
+      if (msg.includes('403')) {
+        dispatch(showSnackbar({ severity: 'error', message: 'Accès refusé.' }));
+      } else {
+        dispatch(showSnackbar({ severity: 'error', message: 'Impossible de changer le status.' }));
+      }
+    }
+  };
 
-        setTotal(data.total);
-        setRows(
-          data.items.map((a) => {
-            const catNames = a.categoryIds
-              .map((id) => categories.find((c) => c.id === id)?.name)
-              .filter((v): v is string => Boolean(v));
+  const toggleFeatured = async (id: number) => {
+    try {
+      const a = await api.getArticle(id);
+      await api.updateArticle(id, { featured: !a.featured });
+      dispatch(showSnackbar({ severity: 'success', message: `Featured: ${!a.featured ? 'activé' : 'désactivé'}.` }));
+      await refreshList();
+    } catch {
+      dispatch(showSnackbar({ severity: 'error', message: 'Impossible de changer featured.' }));
+    }
+  };
 
-            return {
-              id: a.id,
-              title: a.title,
-              status: a.status,
-              featured: a.featured ? 'yes' : 'no',
-              networkId: a.networkId,
-              categories: catNames.join(', '),
-            };
-          })
-        );
-      })
-      .catch(() => {
-        if (!mounted) return;
-        setError('Impossible de charger les articles.');
-        dispatch(showSnackbar({ severity: 'error', message: 'Impossible de charger les articles.' }));
-      })
-      .finally(() => {
-        if (!mounted) return;
-        setLoading(false);
-      });
+  const removeArticle = async (id: number) => {
+    const ok = window.confirm(`Supprimer l'article #${id} ?`);
+    if (!ok) return;
 
-    return () => {
-      mounted = false;
-    };
-  }, [query, status, featured, networkId, categoryIds, sort, order, page, pageSize, categories, dispatch]);
+    try {
+      await api.deleteArticle(id);
+      dispatch(showSnackbar({ severity: 'success', message: 'Article supprimé.' }));
+      await refreshList();
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : '';
+      if (msg.includes('403')) {
+        dispatch(showSnackbar({ severity: 'error', message: 'Accès refusé (admin requis).' }));
+      } else {
+        dispatch(showSnackbar({ severity: 'error', message: 'Impossible de supprimer.' }));
+      }
+    }
+  };
+
+  const columnsWithActions: Column<Row>[] = [
+    ...columns,
+    {
+      key: 'actions',
+      header: 'Actions',
+      render: (r) => (
+        <Stack direction="row" spacing={1}>
+          <Button aria-label={`Edit article ${r.id}`} component={Link} to={`/articles/${r.id}/edit`} size="small">
+            Edit
+          </Button>
+          <Button
+            aria-label={`Toggle featured article ${r.id}`}
+            size="small"
+            onClick={() => {
+              void toggleFeatured(r.id);
+            }}
+          >
+            Featured
+          </Button>
+          {r.status === Status.ARCHIVED ? (
+            <Button
+              aria-label={`Unarchive article ${r.id}`}
+              size="small"
+              onClick={() => {
+                void patchStatus(r.id, Status.DRAFT);
+              }}
+            >
+              Unarchive
+            </Button>
+          ) : (
+            <Button
+              aria-label={`Archive article ${r.id}`}
+              size="small"
+              onClick={() => {
+                void patchStatus(r.id, Status.ARCHIVED);
+              }}
+            >
+              Archive
+            </Button>
+          )}
+          <Button
+            aria-label={`Delete article ${r.id}`}
+            size="small"
+            color="error"
+            onClick={() => {
+              void removeArticle(r.id);
+            }}
+          >
+            Delete
+          </Button>
+        </Stack>
+      ),
+    },
+  ];
 
   const pageCount = Math.max(1, Math.ceil(total / pageSize));
 
@@ -298,7 +381,7 @@ export default function ArticlesList() {
           </Typography>
         </Stack>
 
-        <DataTable columns={columns} rows={rows} />
+        <DataTable columns={columnsWithActions} rows={rows} />
 
         <Stack direction="row" justifyContent="center">
           <Pagination
