@@ -1,4 +1,5 @@
 import React from 'react';
+import Box from '@mui/material/Box';
 import Table from '@mui/material/Table';
 import TableBody from '@mui/material/TableBody';
 import TableCell from '@mui/material/TableCell';
@@ -20,25 +21,27 @@ type Props<T> = {
 
 export default function DataTable<T>({ columns, rows }: Props<T>) {
   return (
-    <TableContainer component={Paper}>
-      <Table size="small">
-        <TableHead>
-          <TableRow>
-            {columns.map((c) => (
-              <TableCell key={c.key}>{c.header}</TableCell>
-            ))}
-          </TableRow>
-        </TableHead>
-        <TableBody>
-          {rows.map((row, idx) => (
-            <TableRow key={idx}>
+    <TableContainer component={Paper} sx={{ borderRadius: 1, border: '1px solid rgba(0,0,0,0.12)' }}>
+      <Box sx={{ overflowX: 'auto' }}>
+        <Table size="small" sx={{ minWidth: 720 }}>
+          <TableHead>
+            <TableRow>
               {columns.map((c) => (
-                <TableCell key={c.key}>{c.render(row)}</TableCell>
+                <TableCell key={String(c.key)}>{c.header}</TableCell>
               ))}
             </TableRow>
-          ))}
-        </TableBody>
-      </Table>
+          </TableHead>
+          <TableBody>
+            {rows.map((r, idx) => (
+              <TableRow key={idx}>
+                {columns.map((c) => (
+                  <TableCell key={String(c.key)}>{c.render(r)}</TableCell>
+                ))}
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </Box>
     </TableContainer>
   );
 }

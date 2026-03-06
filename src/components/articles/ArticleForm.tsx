@@ -33,6 +33,7 @@ type Props = {
   networks: Network[];
   onSubmit: (values: ArticleFormValues) => Promise<void>;
   onCancel: () => void;
+  onChange?: (values: ArticleFormValues) => void;
 };
 
 const schema: yup.ObjectSchema<ArticleFormValues> = yup
@@ -67,11 +68,15 @@ function toValues(article?: Article): ArticleFormValues {
   };
 }
 
-export default function ArticleForm({ mode, initialArticle, categories, networks, onSubmit, onCancel }: Props) {
+export default function ArticleForm({ mode, initialArticle, categories, networks, onSubmit, onCancel, onChange }: Props) {
   const [values, setValues] = React.useState<ArticleFormValues>(() => toValues(initialArticle));
   const [submitting, setSubmitting] = React.useState(false);
   const [submitError, setSubmitError] = React.useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = React.useState<Record<string, string>>({});
+
+  React.useEffect(() => {
+    onChange?.(values);
+  }, [values, onChange]);
 
   React.useEffect(() => {
     setValues(toValues(initialArticle));

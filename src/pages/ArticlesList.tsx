@@ -18,6 +18,8 @@ import UserAlert from '../components/common/UserAlert';
 import { api } from '../services/api';
 import type { Category, Network } from '../types/entities';
 import { Status } from '../types/entities';
+import { useAppDispatch } from '../store/hooks';
+import { showSnackbar } from '../store/slices/uiSlice';
 
 type Row = {
   id: number;
@@ -47,6 +49,7 @@ const columns: Column<Row>[] = [
 ];
 
 export default function ArticlesList() {
+  const dispatch = useAppDispatch();
   const [query, setQuery] = React.useState('');
   const [status, setStatus] = React.useState<'draft' | 'published' | 'archived' | ''>('');
   const [featured, setFeatured] = React.useState<boolean | undefined>(undefined);
@@ -78,12 +81,13 @@ export default function ArticlesList() {
       .catch(() => {
         if (!mounted) return;
         setError('Impossible de charger les filtres (catégories/réseaux).');
+        dispatch(showSnackbar({ severity: 'error', message: 'Impossible de charger les filtres.' }));
       });
 
     return () => {
       mounted = false;
     };
-  }, []);
+  }, [dispatch]);
 
   React.useEffect(() => {
     let mounted = true;
@@ -126,6 +130,7 @@ export default function ArticlesList() {
       .catch(() => {
         if (!mounted) return;
         setError('Impossible de charger les articles.');
+        dispatch(showSnackbar({ severity: 'error', message: 'Impossible de charger les articles.' }));
       })
       .finally(() => {
         if (!mounted) return;
@@ -135,7 +140,7 @@ export default function ArticlesList() {
     return () => {
       mounted = false;
     };
-  }, [query, status, featured, networkId, categoryIds, sort, order, page, pageSize, categories]);
+  }, [query, status, featured, networkId, categoryIds, sort, order, page, pageSize, categories, dispatch]);
 
   const pageCount = Math.max(1, Math.ceil(total / pageSize));
 
@@ -146,7 +151,7 @@ export default function ArticlesList() {
           <Typography variant="h5" sx={{ flexGrow: 1 }}>
             Articles
           </Typography>
-          <Button variant="contained" component={Link} to="/articles/new">
+          <Button aria-label="Créer un article" variant="contained" component={Link} to="/articles/new">
             Créer
           </Button>
         </Stack>

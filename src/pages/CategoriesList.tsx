@@ -15,6 +15,8 @@ import DataTable, { Column } from '../components/common/DataTable';
 import UserAlert from '../components/common/UserAlert';
 import { api } from '../services/api';
 import type { Category, Network } from '../types/entities';
+import { useAppDispatch } from '../store/hooks';
+import { showSnackbar } from '../store/slices/uiSlice';
 import * as yup from 'yup';
 
 type Row = {
@@ -66,6 +68,7 @@ function hashColor(input: string) {
 }
 
 export default function CategoriesList() {
+  const dispatch = useAppDispatch();
   const [networks, setNetworks] = React.useState<Network[]>([]);
   const [categories, setCategories] = React.useState<Category[]>([]);
   const [rows, setRows] = React.useState<Row[]>([]);
@@ -78,7 +81,6 @@ export default function CategoriesList() {
   const [busy, setBusy] = React.useState(false);
 
   const [error, setError] = React.useState<string | null>(null);
-  const [success, setSuccess] = React.useState<string | null>(null);
 
   const refresh = React.useCallback(async () => {
     const data = await api.listCategories();
@@ -141,7 +143,6 @@ export default function CategoriesList() {
     setValues({ name: '', description: '', networkId: '' });
     setFieldErrors({});
     setError(null);
-    setSuccess(null);
   };
 
   const startEdit = (c: Category) => {
@@ -150,12 +151,10 @@ export default function CategoriesList() {
     setValues({ name: c.name, description: c.description, networkId: c.networkId });
     setFieldErrors({});
     setError(null);
-    setSuccess(null);
   };
 
   const submit = async () => {
     setError(null);
-    setSuccess(null);
     const ok = await validate();
     if (!ok) return;
     if (values.networkId === '') return;
@@ -168,19 +167,19 @@ export default function CategoriesList() {
           description: values.description,
           networkId: values.networkId,
         });
-        setSuccess('Catégorie créée.');
+        dispatch(showSnackbar({ severity: 'success', message: 'Catégorie créée.' }));
       } else if (editingId !== null) {
         await api.updateCategory(editingId, {
           name: values.name,
           description: values.description,
           networkId: values.networkId,
         });
-        setSuccess('Catégorie mise à jour.');
+        dispatch(showSnackbar({ severity: 'success', message: 'Catégorie mise à jour.' }));
       }
       await refresh();
       startCreate();
     } catch {
-      setError("Impossible d'enregistrer la catégorie.");
+      dispatch(showSnackbar({ severity: 'error', message: "Impossible d'enregistrer la catégorie." }));
     } finally {
       setBusy(false);
     }
@@ -188,16 +187,18 @@ export default function CategoriesList() {
 
   const remove = async (id: number) => {
     setError(null);
-    setSuccess(null);
     setBusy(true);
     try {
       await api.deleteCategory(id);
-      setSuccess('Catégorie supprimée.');
+      dispatch(showSnackbar({ severity: 'success', message: 'Catégorie supprimée.' }));
       await refresh();
     } catch (e) {
       const msg = e instanceof Error ? e.message : '';
-      if (msg.includes('409')) setError('Impossible: catégorie utilisée par un article.');
-      else setError('Impossible de supprimer la catégorie.');
+      if (msg.includes('409')) {
+        dispatch(showSnackbar({ severity: 'error', message: 'Impossible: catégorie utilisée par un article.' }));
+      } else {
+        dispatch(showSnackbar({ severity: 'error', message: 'Impossible de supprimer la catégorie.' }));
+      }
     } finally {
       setBusy(false);
     }
@@ -212,6 +213,7 @@ export default function CategoriesList() {
         <Stack direction="row" spacing={1}>
           <Button
             size="small"
+            aria-label={`Edit category ${r.id}`}
             onClick={() => {
               const c = categories.find((x) => x.id === r.id);
               if (c) startEdit(c);
@@ -219,7 +221,13 @@ export default function CategoriesList() {
           >
             Edit
           </Button>
-          <Button size="small" color="error" onClick={() => remove(r.id)} disabled={busy}>
+          <Button
+            size="small"
+            color="error"
+            aria-label={`Delete category ${r.id}`}
+            onClick={() => remove(r.id)}
+            disabled={busy}
+          >
             Delete
           </Button>
         </Stack>
@@ -232,7 +240,6 @@ export default function CategoriesList() {
       <Stack spacing={2}>
         <Typography variant="h5">Catégories</Typography>
         {error ? <UserAlert severity="error" message={error} /> : null}
-        {success ? <UserAlert severity="success" message={success} /> : null}
 
         <Box sx={{ p: 2, bgcolor: 'white', borderRadius: 1, border: '1px solid rgba(0,0,0,0.12)' }}>
           <Stack spacing={2}>
@@ -241,7 +248,7 @@ export default function CategoriesList() {
                 {mode === 'create' ? 'Créer une catégorie' : `Modifier la catégorie #${editingId ?? ''}`}
               </Typography>
               {mode === 'edit' ? (
-                <Button onClick={startCreate} disabled={busy}>
+                <Button aria-label="Nouvelle catégorie" onClick={startCreate} disabled={busy}>
                   Nouveau
                 </Button>
               ) : null}
@@ -289,7 +296,7 @@ export default function CategoriesList() {
             />
 
             <Stack direction="row" spacing={1} justifyContent="flex-end">
-              <Button variant="contained" onClick={submit} disabled={busy}>
+              <Button aria-label="Enregistrer catégorie" variant="contained" onClick={submit} disabled={busy}>
                 {mode === 'create' ? 'Créer' : 'Enregistrer'}
               </Button>
             </Stack>

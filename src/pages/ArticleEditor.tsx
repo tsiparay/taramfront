@@ -8,6 +8,9 @@ import ArticleForm, { ArticleFormValues } from '../components/articles/ArticleFo
 import NotifyArticleCard from '../components/articles/NotifyArticleCard';
 import { api, CreateArticleInput, UpdateArticleInput } from '../services/api';
 import type { Article, Category, Network } from '../types/entities';
+import { clearDraft, getDraftKey, loadDraft, saveDraft } from '../utils/draft';
+import { showSnackbar } from '../store/slices/uiSlice';
+import { useAppDispatch } from '../store/hooks';
 
 type Props = {
   mode: 'create' | 'edit';
@@ -15,6 +18,7 @@ type Props = {
 };
 
 export default function ArticleEditor({ mode, articleId }: Props) {
+  const dispatch = useAppDispatch();
   const navigate = useNavigate();
   const params = useParams();
   const routeArticleId = params.id ? Number(params.id) : undefined;
@@ -25,6 +29,15 @@ export default function ArticleEditor({ mode, articleId }: Props) {
   const [networks, setNetworks] = React.useState<Network[]>([]);
   const [error, setError] = React.useState<string | null>(null);
   const [loading, setLoading] = React.useState(false);
+
+  const draftKey = React.useMemo(
+    () => getDraftKey({ mode, articleId: resolvedArticleId }),
+    [mode, resolvedArticleId]
+  );
+
+  const [draftValues, setDraftValues] = React.useState<ArticleFormValues | null>(null);
+  const [dirty, setDirty] = React.useState(false);
+  const lastSavedRef = React.useRef<string | null>(null);
 
   React.useEffect(() => {
     let mounted = true;
@@ -68,6 +81,29 @@ export default function ArticleEditor({ mode, articleId }: Props) {
     };
   }, [mode, resolvedArticleId]);
 
+  React.useEffect(() => {
+    const loaded = loadDraft(draftKey);
+    if (!loaded) {
+      setDraftValues(null);
+      setDirty(false);
+      return;
+    }
+
+    setDraftValues(loaded.values);
+    setDirty(true);
+    lastSavedRef.current = loaded.savedAt;
+  }, [draftKey]);
+
+  React.useEffect(() => {
+    const id = window.setInterval(() => {
+      if (!dirty || !draftValues) return;
+      const savedAt = saveDraft(draftKey, draftValues);
+      lastSavedRef.current = savedAt;
+      dispatch(showSnackbar({ severity: 'info', message: 'Brouillon auto-sauvegardé.' }));
+    }, 30_000);
+    return () => window.clearInterval(id);
+  }, [dirty, draftValues, draftKey, dispatch]);
+
   const handleSubmit = async (values: ArticleFormValues) => {
     setError(null);
 
@@ -86,6 +122,9 @@ export default function ArticleEditor({ mode, articleId }: Props) {
       };
 
       await api.createArticle(input);
+      dispatch(showSnackbar({ severity: 'success', message: 'Article créé.' }));
+      clearDraft(draftKey);
+      setDirty(false);
       return;
     }
 
@@ -103,6 +142,9 @@ export default function ArticleEditor({ mode, articleId }: Props) {
     };
 
     await api.updateArticle(resolvedArticleId, input);
+    dispatch(showSnackbar({ severity: 'success', message: 'Article mis à jour.' }));
+    clearDraft(draftKey);
+    setDirty(false);
   };
 
   return (
@@ -112,12 +154,18 @@ export default function ArticleEditor({ mode, articleId }: Props) {
         {loading ? <UserAlert severity="info" message="Chargement..." /> : null}
         <ArticleForm
           mode={mode}
-          initialArticle={article}
+          initialArticle={draftValues ? ({ ...(article ?? ({} as any)), ...draftValues, id: article?.id } as any) : article}
           categories={categories}
           networks={networks}
           onCancel={() => navigate(-1)}
           onSubmit={handleSubmit}
+          onChange={(v) => {
+            setDraftValues(v);
+            setDirty(true);
+          }}
         />
+
+        {dirty ? <UserAlert severity="warning" message="Modifications non sauvegardées (brouillon local)." /> : null}
 
         {mode === 'edit' && typeof resolvedArticleId === 'number' && article ? (
           <NotifyArticleCard

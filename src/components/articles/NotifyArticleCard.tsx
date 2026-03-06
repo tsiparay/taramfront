@@ -14,6 +14,8 @@ import * as yup from 'yup';
 import AppCard from '../common/AppCard';
 import UserAlert from '../common/UserAlert';
 import { api } from '../../services/api';
+import { useAppDispatch } from '../../store/hooks';
+import { showSnackbar } from '../../store/slices/uiSlice';
 
 type Props = {
   articleId: number;
@@ -42,10 +44,10 @@ function parseRecipients(raw: string): string[] {
 }
 
 export default function NotifyArticleCard({ articleId, defaultSubject }: Props) {
+  const dispatch = useAppDispatch();
   const [values, setValues] = React.useState<Values>({ recipients: '', subject: defaultSubject, type: 'new_article' });
   const [fieldErrors, setFieldErrors] = React.useState<Record<string, string>>({});
   const [busy, setBusy] = React.useState(false);
-  const [success, setSuccess] = React.useState<string | null>(null);
   const [error, setError] = React.useState<string | null>(null);
 
   const validate = async (): Promise<boolean> => {
@@ -67,7 +69,6 @@ export default function NotifyArticleCard({ articleId, defaultSubject }: Props) 
 
   const send = async () => {
     setError(null);
-    setSuccess(null);
 
     const ok = await validate();
     if (!ok) return;
@@ -81,10 +82,11 @@ export default function NotifyArticleCard({ articleId, defaultSubject }: Props) 
     setBusy(true);
     try {
       await api.notifyArticle(articleId, { type: values.type, recipients, subject: values.subject });
-      setSuccess('Notification enregistrée (sent).');
+      dispatch(showSnackbar({ severity: 'success', message: 'Notification enregistrée.' }));
       setValues((v) => ({ ...v, recipients: '' }));
     } catch {
       setError("Échec de l'envoi/enregistrement de la notification.");
+      dispatch(showSnackbar({ severity: 'error', message: "Échec de l'envoi/enregistrement de la notification." }));
     } finally {
       setBusy(false);
     }
@@ -93,7 +95,6 @@ export default function NotifyArticleCard({ articleId, defaultSubject }: Props) 
   return (
     <AppCard title="Envoyer une notification email">
       <Stack spacing={2}>
-        {success ? <UserAlert severity="success" message={success} /> : null}
         {error ? <UserAlert severity="error" message={error} /> : null}
 
         <FormControl size="small" sx={{ minWidth: 200 }}>
@@ -142,7 +143,7 @@ export default function NotifyArticleCard({ articleId, defaultSubject }: Props) 
         </Box>
 
         <Stack direction="row" justifyContent="flex-end">
-          <Button variant="contained" onClick={send} disabled={busy}>
+          <Button aria-label="Envoyer notification" variant="contained" onClick={send} disabled={busy}>
             Envoyer
           </Button>
         </Stack>

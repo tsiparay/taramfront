@@ -10,6 +10,8 @@ import DataTable, { Column } from '../components/common/DataTable';
 import UserAlert from '../components/common/UserAlert';
 import { api } from '../services/api';
 import type { ImportArticlesResponse, ImportResultItem } from '../services/api';
+import { useAppDispatch } from '../store/hooks';
+import { showSnackbar } from '../store/slices/uiSlice';
 
 const columns: Column<ImportResultItem>[] = [
   { key: 'index', header: '#', render: (r) => r.index },
@@ -23,6 +25,7 @@ const columns: Column<ImportResultItem>[] = [
 ];
 
 export default function ImportArticles() {
+  const dispatch = useAppDispatch();
   const [fileName, setFileName] = React.useState<string | null>(null);
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
@@ -40,13 +43,19 @@ export default function ImportArticles() {
       const items = Array.isArray(parsed) ? parsed : Array.isArray(parsed?.items) ? parsed.items : null;
       if (!items) {
         setError('Format invalide: attendu un tableau JSON.');
+        dispatch(showSnackbar({ severity: 'error', message: 'Format JSON invalide.' }));
         return;
       }
 
       const res = await api.importArticles(items);
       setResult(res);
+      dispatch(showSnackbar({
+        severity: res.errorCount ? 'warning' : 'success',
+        message: `Import terminé: ${res.successCount} succès, ${res.errorCount} erreurs.`,
+      }));
     } catch {
       setError("Impossible de lire/importer le fichier.");
+      dispatch(showSnackbar({ severity: 'error', message: "Import impossible." }));
     } finally {
       setBusy(false);
     }
